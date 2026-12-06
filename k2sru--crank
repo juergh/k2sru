@@ -3,7 +3,7 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}"/k2sru.lib
 
-set_globals "main" "${PWD}" "${@}"
+set_globals "main" "${PWD}"
 
 cycle=$1
 tag=${2:-}

@@ -9,7 +9,7 @@ prev_cycle=$2
 run cranky checkout --cycle "$prev_cycle" .
 
 while read -r type path ; do
-	set_globals "${type}" "${path}" "${@}"
+	set_globals "${type}" "${path}"
 
 	(
 		cd "$path"

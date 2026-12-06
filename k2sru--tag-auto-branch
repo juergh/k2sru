@@ -7,7 +7,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}"/k2sru.lib
 
 while read -r type path ; do
-	set_globals "${type}" "${path}" "${@}"
+	set_globals "${type}" "${path}"
 
 	(
 		cd "${path}"
@@ -21,7 +21,7 @@ while read -r type path ; do
 
 		git checkout -B "${auto_branch}" --track origin/"${auto_branch}"
 		# autoprep tags the branches
-#		cranky tag "${G_ARGS[@]}"
+#		cranky tag "${@}"
 	)
 
 done < <(cranky shell-helper source-packages-path -t .)

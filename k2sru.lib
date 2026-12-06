@@ -23,31 +23,10 @@ function out()
 
 function set_globals()
 {
-	local has_args a v1 v2 v3
+	local v1 v2 v3
 
 	G_TYPE=${1}
 	G_PATH=${2}
-	shift
-	shift
-
-	G_ARGS=()
-	G_VERBOSE=0
-	G_DRY_RUN=0
-
-	has_args=0
-	for a in "${@}" ; do
-		if [ "${a}" = "--" ] && [ ${has_args} -eq 0 ] ; then
-			has_args=1
-			continue
-		fi
-		if [ ${has_args} = 1 ] ; then
-			G_ARGS+=("${a}")
-		fi
-		case "${a}" in
-			--verbose) G_VERBOSE=1 ;;
-			--dry-run) G_DRY_RUN=1 ;;
-		esac
-	done
 
 	DEBIAN=debian
 	if [ -e "${G_PATH}"/debian/debian.env ] ; then
@@ -123,6 +102,23 @@ function link_orig_tarball()
 }
 
 trap out EXIT INT TERM HUP
+
+# Consume the leading lib options from the caller's positional parameters.
+# This needs to run at the top level (not in a function) and the lib needs to
+# be sourced without arguments, so that the shifts modify the caller's "${@}".
+# Parsing stops at '--' (which is consumed) or at the first non-option.
+G_VERBOSE=0
+G_DRY_RUN=0
+while [ ${#} -gt 0 ] ; do
+	case "${1}" in
+		--verbose) G_VERBOSE=1 ;;
+		--dry-run) G_DRY_RUN=1 ;;
+		--)        shift ; break ;;
+		-*)        pr_red "EE: Unknown option: ${1}" >&2 ; exit 2 ;;
+		*)         break ;;
+	esac
+	shift
+done
 
 G_BUG=
 G_CYCLE=
