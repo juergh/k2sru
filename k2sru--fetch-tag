@@ -6,11 +6,9 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}"/k2sru.lib
 
-while read -r type path ; do
-	(
-		enter_pkg "${type}" "${path}"
+function run_per_pkg()
+{
+	run git fetch origin "${@}" refs/tags/"${P_TAG}":refs/tags/"${P_TAG}"
+}
 
-		run git fetch origin "${@}" refs/tags/"${P_TAG}":refs/tags/"${P_TAG}"
-	)
-
-done < <(cranky shell-helper source-packages-path -t .)
+for_each_pkg run_per_pkg "${@}"

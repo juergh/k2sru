@@ -5,16 +5,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 cycle=${1}
 
-while read -r type path ; do
-	(
-		enter_pkg "${type}" "${path}"
+function run_per_pkg()
+{
+	branch=$(git rev-parse --abbrev-ref HEAD)
+	base=${branch%-20*}
 
-		branch=$(git rev-parse --abbrev-ref HEAD)
-		base=${branch%-20*}
+	run git reset --hard "${base}"-"${cycle}"
+}
 
-		run git reset --hard "${base}"-"${cycle}"
-	)
-
-done < <(cranky shell-helper source-packages-path -t .)
-
-
+for_each_pkg run_per_pkg "${@}"

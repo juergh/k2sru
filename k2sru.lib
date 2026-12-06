@@ -123,6 +123,35 @@ function enter_pkg()
 	fi
 }
 
+# Call <fn> [<args>...] for every package, each in its own subshell that has
+# entered the package directory and has the P_* variables set. Use 'return'
+# in <fn> to skip the rest of a package.
+# Don't call this with '|| true', '&&' or as an 'if' condition, since that
+# silently disables 'set -e' for everything inside <fn>.
+function for_each_pkg()
+{
+	local fn=${1}
+	shift
+	local out pkg type path
+	local -a pkgs
+
+	# Separate declaration and assignment, so that a cranky failure isn't
+	# masked and aborts the script
+	out=$(cranky shell-helper source-packages-path -t .)
+	readarray -t pkgs <<< "${out}"
+
+	for pkg in "${pkgs[@]}" ; do
+		if [ -z "${pkg}" ] ; then
+			continue
+		fi
+		read -r type path <<< "${pkg}"
+		(
+			enter_pkg "${type}" "${path}"
+			"${fn}" "${@}"
+		)
+	done
+}
+
 function link_orig_tarball()
 {
 	local orig

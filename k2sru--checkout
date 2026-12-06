@@ -8,18 +8,16 @@ prev_cycle=$2
 
 run cranky checkout --cycle "$prev_cycle" .
 
-while read -r type path ; do
-	(
-		enter_pkg "${type}" "${path}"
+function run_per_pkg()
+{
+	branch=$(git rev-parse --abbrev-ref HEAD)
+	new_branch=${branch/${prev_cycle}/${curr_cycle}}
 
-		branch=$(git rev-parse --abbrev-ref HEAD)
-		new_branch=${branch/${prev_cycle}/${curr_cycle}}
+	run git reset --hard HEAD
+	run git clean -dxf
 
-		run git reset --hard HEAD
-		run git clean -dxf
+	run git checkout -B "${new_branch}"
+	run git --no-pager log --oneline -2
+}
 
-		run git checkout -B "${new_branch}"
-		run git --no-pager log --oneline -2
-	)
-
-done < <(cranky shell-helper source-packages-path -t .)
+for_each_pkg run_per_pkg "${@}"

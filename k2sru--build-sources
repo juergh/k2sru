@@ -3,15 +3,13 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}"/k2sru.lib
 
-while read -r type path ; do
-	(
-		enter_pkg "${type}" "${path}"
+function run_per_pkg()
+{
+	link_orig_tarball
 
-		link_orig_tarball
+	run git reset --hard
+	run git clean -dxf
+	run cranky build-sources --current
+}
 
-		run git reset --hard
-		run git clean -dxf
-		run cranky build-sources --current
-	)
-
-done < <(cranky shell-helper source-packages-path -t .)
+for_each_pkg run_per_pkg "${@}"

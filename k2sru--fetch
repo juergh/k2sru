@@ -3,18 +3,16 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}"/k2sru.lib
 
-while read -r type path ; do
-	(
-		enter_pkg "${type}" "${path}"
+function run_per_pkg()
+{
+	tags="refs/tags/${P_TAG_PREFIX}-${P_UPSTREAM_VERSION}*:refs/tags/${P_TAG_PREFIX}-${P_UPSTREAM_VERSION}*"
+	branches="+refs/heads/*:refs/remotes/origin/*"
 
-		tags="refs/tags/${P_TAG_PREFIX}-${P_UPSTREAM_VERSION}*:refs/tags/${P_TAG_PREFIX}-${P_UPSTREAM_VERSION}*"
-		branches="+refs/heads/*:refs/remotes/origin/*"
-	
-		pushurl=$(git config get remote.origin.pushurl || true)
-		if [ -n "${pushurl}" ] ; then
-			run git fetch "${@}" "${pushurl}" "${tags}" "${branches}"
-		fi
-		run git fetch "${@}" origin "${tags}" "${branches}"
-	)
+	pushurl=$(git config get remote.origin.pushurl || true)
+	if [ -n "${pushurl}" ] ; then
+		run git fetch "${@}" "${pushurl}" "${tags}" "${branches}"
+	fi
+	run git fetch "${@}" origin "${tags}" "${branches}"
+}
 
-done < <(cranky shell-helper source-packages-path -t .)
+for_each_pkg run_per_pkg "${@}"
