@@ -21,31 +21,28 @@ function out()
 	exit "$rc"
 }
 
-function set_globals()
+# Parse the package in directory <path> and set the <prefix>_* variables
+function parse_pkg()
 {
-	local v1 v2 v3
-
-	G_TYPE=${1}
-	G_PATH=${2}
+	local path=${1}
+	local prefix=${2}
+	local DEBIAN changelog source version upstream_version variant tag_prefix
+	local bug="" cycle="" v1 v2 v3
 
 	DEBIAN=debian
-	if [ -e "${G_PATH}"/debian/debian.env ] ; then
+	if [ -e "${path}"/debian/debian.env ] ; then
 		# shellcheck disable=SC1091
-		. "${G_PATH}"/debian/debian.env
+		. "${path}"/debian/debian.env
 	fi
-	G_DEBIAN=${DEBIAN}
+	changelog=${path}/${DEBIAN}/changelog
 
-	G_DEBIAN_PATH=${G_PATH}/${G_DEBIAN}
-	G_CHANGELOG=${G_DEBIAN_PATH}/changelog
+	source=$(dpkg-parsechangelog -l "${changelog}" -S Source)
+	version=$(dpkg-parsechangelog -l "${changelog}" -S VERSION)
 
-	G_SOURCE=$(dpkg-parsechangelog -l "${G_CHANGELOG}" -S Source)
-	G_VERSION=$(dpkg-parsechangelog -l "${G_CHANGELOG}" -S VERSION)
+	IFS='.' read -r v1 v2 v3 _ <<< "${version//-/.}"
+	upstream_version=${v1}.${v2}.${v3}
 
-	IFS='.' read -r v1 v2 v3 _ <<< "${G_VERSION//-/.}"
-	G_UPSTREAM_VERSION=${v1}.${v2}.${v3}
-	G_UPSTREAM_TAG=v${G_UPSTREAM_VERSION%.0}
-
-	variant=${G_SOURCE#linux}
+	variant=${source#linux}
 	variant=${variant#-meta}
 	variant=${variant#-signed}
 	variant=${variant#-restricted-modules}
@@ -55,13 +52,29 @@ function set_globals()
 	variant=${variant#-vgpu-modules}
 	variant=${variant%-modules}
 	variant=${variant%-modules-signed}
+	tag_prefix=Ubuntu${variant}
 
-	G_TAG_PREFIX=Ubuntu${variant}
-	G_TAG=${G_TAG_PREFIX}-${G_VERSION//~/_}
-	
-	if [ -e "${G_DEBIAN_PATH}"/tracking-bug ] ; then
-		read -r G_BUG G_CYCLE < <(head -1 "${G_DEBIAN_PATH}"/tracking-bug)
+	if [ -e "${path}"/"${DEBIAN}"/tracking-bug ] ; then
+		read -r bug cycle < <(head -1 "${path}"/"${DEBIAN}"/tracking-bug)
 	fi
+
+	declare -g "${prefix}_DEBIAN=${DEBIAN}"
+	declare -g "${prefix}_SOURCE=${source}"
+	declare -g "${prefix}_VERSION=${version}"
+	declare -g "${prefix}_UPSTREAM_VERSION=${upstream_version}"
+	declare -g "${prefix}_UPSTREAM_TAG=v${upstream_version%.0}"
+	declare -g "${prefix}_TAG_PREFIX=${tag_prefix}"
+	declare -g "${prefix}_TAG=${tag_prefix}-${version//~/_}"
+	declare -g "${prefix}_BUG=${bug}"
+	declare -g "${prefix}_CYCLE=${cycle}"
+}
+
+function set_globals()
+{
+	G_TYPE=${1}
+	G_PATH=${2}
+
+	parse_pkg "${G_PATH}" G
 
 	if [ "${G_VERBOSE}" -eq 1 ] ; then
 		declare -p ${!G_*} | cut -d' ' -f3-
