@@ -1,0 +1,77 @@
+#!/bin/bash -eu
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "${SCRIPT_DIR}"/k2sru.lib
+
+set_globals "main" "${PWD}" "${@}"
+
+cycle=$1
+tag=${2:-}
+
+if [ -z "${tag}" ] && [ -e "${G_DEBIAN}"/etc/update.conf ] && [ -e Makefile ] ; then
+	pr_red "EE: Usage: k2sru--crank <cycle> <parent tag>" >&2
+	exit 1
+fi
+
+# ----------------------------------------------------------------------------------------
+# cranky fix
+echo
+print_separator
+run cranky fix
+
+if [ -n "${tag}" ] ; then
+	# ----------------------------------------------------------------------------------------
+	# cranky rebase
+	echo
+	print_separator
+	# shellcheck disable=SC1091
+	. "${G_DEBIAN}"/etc/update.conf
+	run git fetch --no-tags "${RELEASE_REPO}" tag "${tag}"
+	run cranky rebase -l "${tag}"
+
+	# ----------------------------------------------------------------------------------------
+	# cranky fix
+	echo
+	print_separator
+	run cranky fix
+fi
+
+# ----------------------------------------------------------------------------------------
+# cranky open
+echo
+print_separator
+run cranky open
+
+if [ -d "${G_DEBIAN}"/config ] ; then
+	# ----------------------------------------------------------------------------------------
+	# cranky updateconfigs
+	echo
+	print_separator
+	run cranky updateconfigs
+fi
+
+# ----------------------------------------------------------------------------------------
+# cranky link-tb
+echo
+print_separator
+run cranky link-tb --sru-cycle "${cycle}" || run cranky link-tb --re-run --sru-cycle "${cycle}"
+
+if [ -e "${G_DEBIAN}"/dkms-versions ] ; then
+	# ----------------------------------------------------------------------------------------
+	# cranky update-dkms-versions
+	echo
+	print_separator
+	run cranky update-dkms-versions
+fi
+
+# ----------------------------------------------------------------------------------------
+# cranky close
+echo
+print_separator
+run cranky close
+
+# ----------------------------------------------------------------------------------------
+# cranky update-dependents
+echo
+print_separator
+run cranky update-dependents

@@ -1,0 +1,22 @@
+#!/bin/bash -eu
+
+while IFS= read -r path ; do
+	(
+		cd "${path}"
+
+		DEBIAN=debian
+		if [ -e debian/debian.env ] ; then
+			. debian/debian.env
+		fi
+		changelog=${DEBIAN}/changelog
+
+		package=$(dpkg-parsechangelog -l "${changelog}" -S Source)
+		version=$(dpkg-parsechangelog -l "${changelog}" -S Version)
+
+		base=${package}_${version}
+		dsc=${base}.dsc
+
+		echo "II: Create ../${base}.debdiff"
+		debdiff ../../kernel-reviews/*/"${dsc}" ../"${dsc}" > ../"${base}".debdiff || true
+	)
+done < <(cranky shell-helper source-packages-path)

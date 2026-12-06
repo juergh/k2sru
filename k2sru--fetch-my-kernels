@@ -1,0 +1,36 @@
+#!/bin/bash -eu
+
+function dirs_exist()
+{
+	local handle=$1
+	local p
+
+	while IFS= read -r p ; do
+		if ! [ -d "${p}" ] ; then
+			return 1
+		fi
+	done < <(cranky shell-helper source-packages-path --no-validate "${handle}")
+	return 0
+}
+
+curr_cycle=$1
+prev_cycle=${2:-}
+
+while read -r handle ; do
+#	if dirs_exist "${handle}" ; then
+#		cmd=fetch
+#	else
+#		cmd=checkout
+	#	fi
+	(
+		echo "II: Fetch ${handle}"	
+		cranky fetch "${handle}"
+
+		
+	) &
+#	echo "II: ${cmd^} ${handle}"
+#	cranky "${cmd}" --cycle "${prev_cycle}" "${handle}" &
+
+done < <(swm-ls --show-assignee --tasks 2>&1 | grep juergh | grep "${curr_cycle}" | awk '{print $6":"$7}' | sort | uniq)
+
+wait

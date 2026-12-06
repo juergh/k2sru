@@ -1,0 +1,27 @@
+#!/bin/bash -eu
+#
+# Tag the auto branches
+#
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "${SCRIPT_DIR}"/k2sru.lib
+
+while read -r type path ; do
+	set_globals "${type}" "${path}" "${@}"
+
+	(
+		cd "${path}"
+		print_header
+	 
+		branch=$(git rev-parse --abbrev-ref HEAD)
+		base=${branch#*/}
+		base=${base%%-20*}
+		base=${base%-}
+		auto_branch="${base}--${G_CYCLE}--auto"
+
+		git checkout -B "${auto_branch}" --track origin/"${auto_branch}"
+		# autoprep tags the branches
+#		cranky tag "${G_ARGS[@]}"
+	)
+
+done < <(cranky shell-helper source-packages-path -t .)

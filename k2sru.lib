@@ -1,0 +1,135 @@
+#!/bin/bash -eu
+
+function pr_red()     { printf '\033[31m%s\033[0m\n' "${*}" ; }
+function pr_green()   { printf '\033[32m%s\033[0m\n' "${*}" ; }
+function pr_magenta() { printf '\033[35m%s\033[0m\n' "${*}" ; }
+function pr_cyan()    { printf '\033[36m%s\033[0m\n' "${*}" ; }
+
+function out()
+{
+	local rc=$?
+
+	trap - EXIT INT TERM HUP
+
+	echo
+	if [ ${rc} -eq 0 ] ; then
+		pr_green "II: PASS"
+	else
+		pr_red "EE: FAIL" >&2
+	fi
+
+	exit "$rc"
+}
+
+function set_globals()
+{
+	local has_args a v1 v2 v3
+
+	G_TYPE=${1}
+	G_PATH=${2}
+	shift
+	shift
+
+	G_ARGS=()
+	G_VERBOSE=0
+	G_DRY_RUN=0
+
+	has_args=0
+	for a in "${@}" ; do
+		if [ "${a}" = "--" ] && [ ${has_args} -eq 0 ] ; then
+			has_args=1
+			continue
+		fi
+		if [ ${has_args} = 1 ] ; then
+			G_ARGS+=("${a}")
+		fi
+		case "${a}" in
+			--verbose) G_VERBOSE=1 ;;
+			--dry-run) G_DRY_RUN=1 ;;
+		esac
+	done
+
+	DEBIAN=debian
+	if [ -e "${G_PATH}"/debian/debian.env ] ; then
+		# shellcheck disable=SC1091
+		. "${G_PATH}"/debian/debian.env
+	fi
+	G_DEBIAN=${DEBIAN}
+
+	G_DEBIAN_PATH=${G_PATH}/${G_DEBIAN}
+	G_CHANGELOG=${G_DEBIAN_PATH}/changelog
+
+	G_SOURCE=$(dpkg-parsechangelog -l "${G_CHANGELOG}" -S Source)
+	G_VERSION=$(dpkg-parsechangelog -l "${G_CHANGELOG}" -S VERSION)
+
+	IFS='.' read -r v1 v2 v3 _ <<< "${G_VERSION//-/.}"
+	G_UPSTREAM_VERSION=${v1}.${v2}.${v3}
+	G_UPSTREAM_TAG=v${G_UPSTREAM_VERSION%.0}
+
+	variant=${G_SOURCE#linux}
+	variant=${variant#-meta}
+	variant=${variant#-signed}
+	variant=${variant#-restricted-modules}
+	variant=${variant#-main-modules}
+	variant=${variant#-dovr-modules}
+	variant=${variant#-restricted-lws-modules}
+	variant=${variant#-vgpu-modules}
+	variant=${variant%-modules}
+	variant=${variant%-modules-signed}
+
+	G_TAG_PREFIX=Ubuntu${variant}
+	G_TAG=${G_TAG_PREFIX}-${G_VERSION//~/_}
+	
+	if [ -e "${G_DEBIAN_PATH}"/tracking-bug ] ; then
+		read -r G_BUG G_CYCLE < <(head -1 "${G_DEBIAN_PATH}"/tracking-bug)
+	fi
+
+	if [ "${G_VERBOSE}" -eq 1 ] ; then
+		declare -p ${!G_*} | cut -d' ' -f3-
+	fi
+}
+
+print_separator()
+{
+	printf -v line '%*s' "${COLUMNS:-$(tput cols)}" ''
+	pr_cyan "${line// /-}"
+}
+
+function run()
+{
+	pr_magenta "RUN: ${*@Q}"
+	if [ "${G_DRY_RUN}" -eq 0 ] ; then
+		"${@}"
+	fi
+}
+
+function print_header()
+{
+	echo
+	print_separator
+	pr_cyan "${PWD}"
+}
+
+function link_orig_tarball()
+{
+	local orig
+
+	if [ "${G_TYPE}" = "main" ] ; then
+		orig=../"${G_SOURCE}"_"${G_UPSTREAM_VERSION}".orig.tar.gz
+		if ! [ -e "${orig}" ] ; then
+			run ln -s ../orig-tarballs/linux_"${G_UPSTREAM_VERSION}".orig.tar.gz "${orig}"
+		fi
+	fi
+}
+
+trap out EXIT INT TERM HUP
+
+G_BUG=
+G_CYCLE=
+if [ -e debian/debian.env ] ; then
+	# shellcheck disable=SC1091
+	. debian/debian.env
+	if [ -e "${DEBIAN}"/tracking-bug ] ; then
+		read -r G_BUG G_CYCLE < <(head -1 "${DEBIAN}"/tracking-bug)
+	fi
+fi

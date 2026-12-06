@@ -1,0 +1,23 @@
+#!/bin/bash -eu
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "${SCRIPT_DIR}"/k2sru.lib
+
+cycle=${1}
+
+while read -r type path ; do
+	set_globals "${type}" "${path}" "${@}"
+
+	(
+		cd "${path}"
+		print_header
+
+		branch=$(git rev-parse --abbrev-ref HEAD)
+		base=${branch%-20*}
+
+		run git reset --hard "${base}"-"${cycle}"
+	)
+
+done < <(cranky shell-helper source-packages-path -t .)
+
+

@@ -1,0 +1,18 @@
+#!/bin/bash -eu
+
+. debian/debian.env
+
+read -r bug _cycle < <(cat "${DEBIAN}"/tracking-bug)
+
+cd ~/git/ubuntu/kernel-reviews
+kernel-review autoprep-review --approve --dry-run "${bug}"
+
+echo
+echo -n "Approve [y|N]? "
+read tmp
+case "$tmp" in
+	y|Y) ;;
+	*) exit ;;
+esac
+
+yes | kernel-review autoprep-review --approve "${bug}"

@@ -1,0 +1,35 @@
+#!/bin/bash -eu
+
+if ! [ -e Makefile ] || ! [ -d ../../orig-tarballs ] ; then
+	exit 0
+fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "${SCRIPT_DIR}"/k2sru.lib
+
+DEBIAN=debian
+if [ -e debian/debian.env ] ; then
+	# shellcheck disable=SC1091
+	. debian/debian.env
+fi
+changelog=${DEBIAN}/changelog
+
+package=$(dpkg-parsechangelog -l "${changelog}" -S Source)
+version=$(dpkg-parsechangelog -l "${changelog}" -S Version)
+
+cd ..
+
+orig=${package}_${version%%-*}.orig.tar.gz
+real_orig=../orig-tarballs/linux_${version%%-*}.orig.tar.gz
+
+if [ -f "${orig}" ] ; then
+	if [ -e "${real_orig}" ] ; then
+		run rm "${orig}"
+	else
+		run mv "${orig}" "${real_orig}"
+	fi
+fi
+
+if ! [ -e "${orig}" ] && [ -e "${real_orig}" ] ; then
+	run ln -s "${real_orig}" "${orig}"
+fi

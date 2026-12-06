@@ -1,0 +1,21 @@
+#!/bin/bash -eu
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "${SCRIPT_DIR}"/k2sru.lib
+
+while read -r type path ; do
+	(
+		cd "$path"
+		print_header
+
+		if [ "${type}" = "main" ] && [ -e Makefile ] ; then
+			run k2sru--link-orig-tarball
+		fi
+
+		run cranky pull-source-ng --verbose --no-verify
+
+		if [ "${type}" = "main" ] && [ -e Makefile ] ; then
+			run k2sru--link-orig-tarball
+		fi
+	)
+done < <(cranky shell-helper source-packages-path -t .)

@@ -1,0 +1,18 @@
+#!/bin/bash -eu
+
+if ! [ -e Makefile ] ; then
+	exit 0
+fi
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "${SCRIPT_DIR}"/k2sru.lib
+
+set_globals "" "${PWD}" "${@}"
+
+echo "II: Upstream tag: ${G_UPSTREAM_TAG}"
+if ! git rev-parse "${G_UPSTREAM_TAG}" &>/dev/null ; then
+	echo "II: Fech tag"
+	git fetch --no-tags https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git tag "${G_UPSTREAM_TAG}"
+	# echo "II: Push tag"
+	# git push origin "${G_UPSTREAM_TAG}"
+fi
