@@ -5,15 +5,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 function run_per_pkg()
 {
-	if [ "${P_TYPE}" = "main" ] && [ -e Makefile ] ; then
-		run k2sru--link-orig-tarball
-	fi
-
+	link_orig_tarball
 	run cranky pull-source-ng --verbose --no-verify
-
-	if [ "${P_TYPE}" = "main" ] && [ -e Makefile ] ; then
-		run k2sru--link-orig-tarball
-	fi
+	link_orig_tarball
 }
 
 for_each_pkg run_per_pkg "${@}"

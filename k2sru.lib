@@ -152,15 +152,31 @@ function for_each_pkg()
 	done
 }
 
+# Replace the orig tarball of the main package with a symlink to the shared
+# ../../orig-tarballs/ directory, moving the tarball there first if needed
 function link_orig_tarball()
 {
-	local orig
+	local orig real_orig
 
-	if [ "${P_TYPE}" = "main" ] ; then
-		orig=../"${P_SOURCE}"_"${P_UPSTREAM_VERSION}".orig.tar.gz
-		if ! [ -e "${orig}" ] ; then
-			run ln -s ../orig-tarballs/linux_"${P_UPSTREAM_VERSION}".orig.tar.gz "${orig}"
+	if [ "${P_TYPE}" != "main" ] || ! [ -e Makefile ] || ! [ -d ../../orig-tarballs ] ; then
+		return 0
+	fi
+
+	orig=../${P_SOURCE}_${P_UPSTREAM_VERSION}.orig.tar.gz
+	real_orig=../../orig-tarballs/linux_${P_UPSTREAM_VERSION}.orig.tar.gz
+
+	if [ -f "${orig}" ] && ! [ -L "${orig}" ] ; then
+		if [ -e "${real_orig}" ] ; then
+			run rm "${orig}"
+		else
+			run mv "${orig}" "${real_orig}"
 		fi
+	fi
+
+	if ! [ -e "${orig}" ] && [ -e "${real_orig}" ] ; then
+		# The link target is relative to the link's directory, and -f
+		# replaces a dangling link
+		run ln -sf ../orig-tarballs/linux_"${P_UPSTREAM_VERSION}".orig.tar.gz "${orig}"
 	fi
 }
 
