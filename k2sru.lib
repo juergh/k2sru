@@ -84,11 +84,7 @@ function usage()
 	local msg="Usage: ${0##*/} [-h] [--dry-run] [--verbose]${USAGE:+ ${USAGE}}"
 
 	trap - EXIT INT TERM HUP
-	if [ "${rc}" -eq 0 ] ; then
-		echo "${msg}"
-	else
-		pr_red "${msg}" >&2
-	fi
+	echo "${msg}"
 	exit "${rc}"
 }
 
@@ -224,7 +220,7 @@ while [ ${#} -gt 0 ] ; do
 		--dry-run) G_DRY_RUN=1 ;;
 		-h|--help) usage 0 ;;
 		--)        shift ; break ;;
-		-*)        pr_red "EE: Unknown option: ${1}" >&2 ; exit 2 ;;
+		-*)        pr_red "EE: Unknown option: ${1}" >&2 ; usage ;;
 		*)         break ;;
 	esac
 	shift
