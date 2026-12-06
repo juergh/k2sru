@@ -3,6 +3,10 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}"/k2sru.lib
 
+if [ ${#} -ne 0 ] ; then
+	usage
+fi
+
 function run_per_pkg()
 {
 	link_orig_tarball

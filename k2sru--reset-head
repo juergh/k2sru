@@ -1,7 +1,13 @@
 #!/bin/bash -eu
 
+USAGE="<cycle>"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}"/k2sru.lib
+
+if [ ${#} -ne 1 ] ; then
+	usage
+fi
 
 cycle=${1}
 

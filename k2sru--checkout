@@ -1,7 +1,13 @@
 #!/bin/bash -eu
 
+USAGE="<curr_cycle> <prev_cycle>"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}"/k2sru.lib
+
+if [ ${#} -ne 2 ] ; then
+	usage
+fi
 
 curr_cycle=$1
 prev_cycle=$2

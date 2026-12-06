@@ -3,6 +3,8 @@
 # Fetch tag
 #
 
+USAGE="[-- <git fetch args>]"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}"/k2sru.lib
 

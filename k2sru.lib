@@ -76,6 +76,15 @@ function set_globals()
 	fi
 }
 
+# Print the one-line usage of the script, with its arguments taken from
+# ${USAGE}, and exit
+function usage()
+{
+	trap - EXIT INT TERM HUP
+	pr_red "Usage: ${0##*/} [--dry-run] [--verbose]${USAGE:+ ${USAGE}}" >&2
+	exit 2
+}
+
 print_separator()
 {
 	printf -v line '%*s' "${COLUMNS:-$(tput cols)}" ''
