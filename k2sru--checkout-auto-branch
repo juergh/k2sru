@@ -1,0 +1,19 @@
+#!/bin/bash -eu
+#
+# Check out the auto branches
+#
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "${SCRIPT_DIR}"/k2sru.lib
+
+if [ ${#} -ne 0 ] ; then
+	usage
+fi
+
+function run_per_pkg()
+{
+	auto_branch=$(git branch -r | grep "origin/.*--${P_CYCLE}--auto$" | sed 's|^..origin/||')
+	run git checkout -B "${auto_branch}" --track origin/"${auto_branch}"
+}
+
+for_each_pkg run_per_pkg "${@}"
