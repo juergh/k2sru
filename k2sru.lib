@@ -77,12 +77,19 @@ function set_globals()
 }
 
 # Print the one-line usage of the script, with its arguments taken from
-# ${USAGE}, and exit
+# ${USAGE}, and exit with status <rc> (default 2)
 function usage()
 {
+	local rc=${1:-2}
+	local msg="Usage: ${0##*/} [-h] [--dry-run] [--verbose]${USAGE:+ ${USAGE}}"
+
 	trap - EXIT INT TERM HUP
-	pr_red "Usage: ${0##*/} [--dry-run] [--verbose]${USAGE:+ ${USAGE}}" >&2
-	exit 2
+	if [ "${rc}" -eq 0 ] ; then
+		echo "${msg}"
+	else
+		pr_red "${msg}" >&2
+	fi
+	exit "${rc}"
 }
 
 print_separator()
@@ -215,6 +222,7 @@ while [ ${#} -gt 0 ] ; do
 	case "${1}" in
 		--verbose) G_VERBOSE=1 ;;
 		--dry-run) G_DRY_RUN=1 ;;
+		-h|--help) usage 0 ;;
 		--)        shift ; break ;;
 		-*)        pr_red "EE: Unknown option: ${1}" >&2 ; exit 2 ;;
 		*)         break ;;
