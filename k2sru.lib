@@ -35,6 +35,10 @@ function parse_pkg()
 		. "${path}"/debian/debian.env
 	fi
 	changelog=${path}/${DEBIAN}/changelog
+	if ! [ -e "${changelog}" ] ; then
+		pr_red "EE: No such changelog: ${changelog}" >&2
+		exit 1
+	fi
 
 	source=$(dpkg-parsechangelog -l "${changelog}" -S Source)
 	version=$(dpkg-parsechangelog -l "${changelog}" -S VERSION)
@@ -69,12 +73,10 @@ function parse_pkg()
 	declare -g "${prefix}_CYCLE=${cycle}"
 }
 
+# Set the global G_* variables from the package in the current directory
 function set_globals()
 {
-	G_TYPE=${1}
-	G_PATH=${2}
-
-	parse_pkg "${G_PATH}" G
+	parse_pkg "${PWD}" G
 
 	if [ "${G_VERBOSE}" -eq 1 ] ; then
 		declare -p ${!G_*} | cut -d' ' -f3-
@@ -102,14 +104,33 @@ function print_header()
 	pr_cyan "${PWD}"
 }
 
+# Enter the package directory <path> and set the package P_* variables. Call
+# this from a subshell, so that the directory change and the P_* variables
+# don't leak into the next package.
+function enter_pkg()
+{
+	local type=${1}
+	local path=${2}
+
+	cd "${path}"
+	print_header
+
+	P_TYPE=${type}
+	parse_pkg "${PWD}" P
+
+	if [ "${G_VERBOSE}" -eq 1 ] ; then
+		declare -p ${!P_*} | cut -d' ' -f3-
+	fi
+}
+
 function link_orig_tarball()
 {
 	local orig
 
-	if [ "${G_TYPE}" = "main" ] ; then
-		orig=../"${G_SOURCE}"_"${G_UPSTREAM_VERSION}".orig.tar.gz
+	if [ "${P_TYPE}" = "main" ] ; then
+		orig=../"${P_SOURCE}"_"${P_UPSTREAM_VERSION}".orig.tar.gz
 		if ! [ -e "${orig}" ] ; then
-			run ln -s ../orig-tarballs/linux_"${G_UPSTREAM_VERSION}".orig.tar.gz "${orig}"
+			run ln -s ../orig-tarballs/linux_"${P_UPSTREAM_VERSION}".orig.tar.gz "${orig}"
 		fi
 	fi
 }
@@ -133,12 +154,4 @@ while [ ${#} -gt 0 ] ; do
 	shift
 done
 
-G_BUG=
-G_CYCLE=
-if [ -e debian/debian.env ] ; then
-	# shellcheck disable=SC1091
-	. debian/debian.env
-	if [ -e "${DEBIAN}"/tracking-bug ] ; then
-		read -r G_BUG G_CYCLE < <(head -1 "${DEBIAN}"/tracking-bug)
-	fi
-fi
+set_globals

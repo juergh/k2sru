@@ -4,11 +4,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}"/k2sru.lib
 
 while read -r type path ; do
-	set_globals "${type}" "${path}"
-
 	(
-		cd "${path}"
-		print_header
+		enter_pkg "${type}" "${path}"
 
 		link_orig_tarball
 

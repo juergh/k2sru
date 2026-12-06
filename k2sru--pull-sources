@@ -5,8 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 while read -r type path ; do
 	(
-		cd "$path"
-		print_header
+		enter_pkg "${type}" "${path}"
 
 		if [ "${type}" = "main" ] && [ -e Makefile ] ; then
 			run k2sru--link-orig-tarball

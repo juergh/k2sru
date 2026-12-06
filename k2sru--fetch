@@ -4,13 +4,10 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}"/k2sru.lib
 
 while read -r type path ; do
-	set_globals "${type}" "${path}"
-
 	(
-		cd "${path}"
-		print_header
+		enter_pkg "${type}" "${path}"
 
-		tags="refs/tags/${G_TAG_PREFIX}-${G_UPSTREAM_VERSION}*:refs/tags/${G_TAG_PREFIX}-${G_UPSTREAM_VERSION}*"
+		tags="refs/tags/${P_TAG_PREFIX}-${P_UPSTREAM_VERSION}*:refs/tags/${P_TAG_PREFIX}-${P_UPSTREAM_VERSION}*"
 		branches="+refs/heads/*:refs/remotes/origin/*"
 	
 		pushurl=$(git config get remote.origin.pushurl || true)
