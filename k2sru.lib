@@ -21,13 +21,13 @@ function out()
 	exit "$rc"
 }
 
-# Parse the package in directory <path> and set the <prefix>_* variables
+# Parse the package in directory <path> and set the <prefix>_DEBIAN,
+# <prefix>_SOURCE and <prefix>_VERSION variables
 function parse_pkg()
 {
 	local path=${1}
 	local prefix=${2}
-	local DEBIAN changelog source version upstream_version variant tag_prefix
-	local bug="" cycle="" v1 v2 v3
+	local DEBIAN changelog source version
 
 	DEBIAN=debian
 	if [ -e "${path}"/debian/debian.env ] ; then
@@ -43,40 +43,33 @@ function parse_pkg()
 	source=$(dpkg-parsechangelog -l "${changelog}" -S Source)
 	version=$(dpkg-parsechangelog -l "${changelog}" -S VERSION)
 
-	IFS='.' read -r v1 v2 v3 _ <<< "${version//-/.}"
-	upstream_version=${v1}.${v2}.${v3}
-
-	variant=${source#linux}
-	variant=${variant#-meta}
-	variant=${variant#-signed}
-	variant=${variant#-restricted-modules}
-	variant=${variant#-main-modules}
-	variant=${variant#-dovr-modules}
-	variant=${variant#-restricted-lws-modules}
-	variant=${variant#-vgpu-modules}
-	variant=${variant%-modules}
-	variant=${variant%-modules-signed}
-	tag_prefix=Ubuntu${variant}
-
-	if [ -e "${path}"/"${DEBIAN}"/tracking-bug ] ; then
-		read -r bug cycle < <(head -1 "${path}"/"${DEBIAN}"/tracking-bug)
-	fi
-
 	declare -g "${prefix}_DEBIAN=${DEBIAN}"
 	declare -g "${prefix}_SOURCE=${source}"
 	declare -g "${prefix}_VERSION=${version}"
-	declare -g "${prefix}_UPSTREAM_VERSION=${upstream_version}"
-	declare -g "${prefix}_UPSTREAM_TAG=v${upstream_version%.0}"
-	declare -g "${prefix}_TAG_PREFIX=${tag_prefix}"
-	declare -g "${prefix}_TAG=${tag_prefix}-${version//~/_}"
-	declare -g "${prefix}_BUG=${bug}"
-	declare -g "${prefix}_CYCLE=${cycle}"
 }
 
-# Set the global G_* variables from the package in the current directory
+# Set the global G_* variables from the package in the current directory.
+# For the package loop scripts, this is the main package (enforced by
+# for_each_pkg()), from which the values that are the same for all packages
+# are derived: tag prefix, upstream version and tag, tracking bug and cycle.
 function set_globals()
 {
+	local v1 v2 v3
+
 	parse_pkg "${PWD}" G
+
+	IFS='.' read -r v1 v2 v3 _ <<< "${G_VERSION//-/.}"
+	G_UPSTREAM_VERSION=${v1}.${v2}.${v3}
+	G_UPSTREAM_TAG=v${G_UPSTREAM_VERSION%.0}
+
+	G_TAG_PREFIX=Ubuntu${G_SOURCE#linux}
+	G_TAG=${G_TAG_PREFIX}-${G_VERSION//~/_}
+
+	G_BUG=
+	G_CYCLE=
+	if [ -e "${G_DEBIAN}"/tracking-bug ] ; then
+		read -r G_BUG G_CYCLE < <(head -1 "${G_DEBIAN}"/tracking-bug)
+	fi
 
 	if [ "${G_VERBOSE}" -eq 1 ] ; then
 		declare -p ${!G_*} | cut -d' ' -f3-
@@ -117,6 +110,14 @@ function enter_pkg()
 
 	P_TYPE=${type}
 	parse_pkg "${PWD}" P
+	P_TAG=${G_TAG_PREFIX}-${P_VERSION//~/_}
+
+	# Same for all packages, set so that package code can use P_* throughout
+	P_TAG_PREFIX=${G_TAG_PREFIX}
+	P_UPSTREAM_VERSION=${G_UPSTREAM_VERSION}
+	P_UPSTREAM_TAG=${G_UPSTREAM_TAG}
+	P_BUG=${G_BUG}
+	P_CYCLE=${G_CYCLE}
 
 	if [ "${G_VERBOSE}" -eq 1 ] ; then
 		declare -p ${!P_*} | cut -d' ' -f3-

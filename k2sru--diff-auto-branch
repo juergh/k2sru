@@ -6,14 +6,12 @@
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}"/k2sru.lib
 
-cycle=${G_CYCLE}
-
 function run_per_pkg()
 {
 	branch=$(git rev-parse --abbrev-ref HEAD)
 	base=${branch#*/}
 	base=${base%%-20*}
-	auto_branch="origin/${base}--${cycle}--auto"
+	auto_branch="origin/${base}--${P_CYCLE}--auto"
 
 	run git --no-pager diff "${auto_branch}" || true
 }

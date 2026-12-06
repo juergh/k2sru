@@ -12,7 +12,7 @@ function run_per_pkg()
 	base=${branch#*/}
 	base=${base%%-20*}
 	base=${base%-}
-	auto_branch="${base}--${G_CYCLE}--auto"
+	auto_branch="${base}--${P_CYCLE}--auto"
 
 	git checkout -B "${auto_branch}" --track origin/"${auto_branch}"
 	# autoprep tags the branches
