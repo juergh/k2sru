@@ -132,13 +132,26 @@ function for_each_pkg()
 {
 	local fn=${1}
 	shift
-	local out pkg type path
+	local out pkg type path main=""
 	local -a pkgs
 
 	# Separate declaration and assignment, so that a cranky failure isn't
 	# masked and aborts the script
 	out=$(cranky shell-helper source-packages-path -t .)
 	readarray -t pkgs <<< "${out}"
+
+	# The G_* variables are parsed from the current directory, so make sure
+	# that's the main package
+	for pkg in "${pkgs[@]}" ; do
+		read -r type path <<< "${pkg}"
+		if [ "${type}" = "main" ] ; then
+			main=${path}
+		fi
+	done
+	if [ -z "${main}" ] || ! [ "${main}" -ef "${PWD}" ] ; then
+		pr_red "EE: Not in the main package directory: ${main:-<none>}" >&2
+		exit 1
+	fi
 
 	for pkg in "${pkgs[@]}" ; do
 		if [ -z "${pkg}" ] ; then
