@@ -1,4 +1,8 @@
 #!/bin/bash -eu
+#
+# Check out the current cycle branches, starting from the previous cycle's
+# release tag
+#
 
 USAGE="<curr_cycle> <prev_cycle>"
 
@@ -9,19 +13,51 @@ if [ ${#} -ne 2 ] ; then
 	usage
 fi
 
-curr_cycle=$1
-prev_cycle=$2
+curr_cycle=${1}
+prev_cycle=${2}
 
-run cranky checkout --cycle "$prev_cycle" .
+if [ "${curr_cycle}" = "${prev_cycle}" ] ; then
+	pr_red "EE: Current and previous cycle are the same: ${curr_cycle}" >&2
+	exit 1
+fi
+
+# Creates (or resets) cranky/<branch>-<prev_cycle> at the previous cycle's
+# release tag (refs/rtags/origin/<tag>)
+run cranky checkout --pristine --cycle "${prev_cycle}" .
 
 function run_per_pkg()
 {
-	branch=$(git rev-parse --abbrev-ref HEAD)
-	new_branch=${branch/${prev_cycle}/${curr_cycle}}
+	local branch new_branch old
 
-	run git reset --hard HEAD
-	run git clean -dxf
+	# cranky checkout didn't run, so there's nothing to verify
+	if [ "${G_DRY_RUN}" -eq 1 ] ; then
+		return
+	fi
 
+	# Verify that cranky checkout left us where we expect, since it can
+	# fail silently (e.g., a swallowed fetch error)
+	if ! branch=$(git symbolic-ref --short -q HEAD) ; then
+		pr_red "EE: Detached HEAD after cranky checkout" >&2
+		exit 1
+	fi
+	case "${branch}" in
+		cranky/*-"${prev_cycle}") ;;
+		*)
+			pr_red "EE: Unexpected branch after cranky checkout: ${branch}" >&2
+			pr_red "EE: Expected: cranky/<branch>-${prev_cycle}" >&2
+			exit 1
+			;;
+	esac
+	if [ -z "$(git for-each-ref --points-at HEAD refs/rtags/origin/)" ] ; then
+		pr_red "EE: HEAD is not at a cycle reference (refs/rtags/origin/*)" >&2
+		exit 1
+	fi
+
+	new_branch=${branch%-"${prev_cycle}"}-${curr_cycle}
+
+	if old=$(git rev-parse -q --verify refs/heads/"${new_branch}") ; then
+		pr_magenta "II: Resetting ${new_branch} (was ${old:0:12})"
+	fi
 	run git checkout -B "${new_branch}"
 	run git --no-pager log --decorate=short --color --oneline -1
 }
