@@ -116,11 +116,19 @@ function enter_pkg()
 {
 	local type=${1}
 	local path=${2}
+	local remote=${3:-}
+	local remote_branch=${4:-}
 
 	cd "${path}"
 	print_header
 
 	P_TYPE=${type}
+	P_REMOTE=${remote}
+	# cranky defaults to master if the package doesn't specify a branch
+	if [ "${remote_branch}" = "None" ] ; then
+		remote_branch=master
+	fi
+	P_REMOTE_BRANCH=${remote_branch}
 	parse_pkg "${PWD}" P
 	P_TAG=${G_TAG_PREFIX}-${P_VERSION//~/_}
 
@@ -145,18 +153,18 @@ function for_each_pkg()
 {
 	local fn=${1}
 	shift
-	local out pkg type path main=""
+	local out pkg type path remote remote_branch main=""
 	local -a pkgs
 
 	# Separate declaration and assignment, so that a cranky failure isn't
 	# masked and aborts the script
-	out=$(cranky shell-helper source-packages-path -t .)
+	out=$(cranky shell-helper source-packages-path --type --remote-branch .)
 	readarray -t pkgs <<< "${out}"
 
 	# The G_* variables are parsed from the current directory, so make sure
 	# that's the main package
 	for pkg in "${pkgs[@]}" ; do
-		read -r type path <<< "${pkg}"
+		read -r type path _ <<< "${pkg}"
 		if [ "${type}" = "main" ] ; then
 			main=${path}
 		fi
@@ -170,9 +178,9 @@ function for_each_pkg()
 		if [ -z "${pkg}" ] ; then
 			continue
 		fi
-		read -r type path <<< "${pkg}"
+		read -r type path remote remote_branch <<< "${pkg}"
 		(
-			enter_pkg "${type}" "${path}"
+			enter_pkg "${type}" "${path}" "${remote}" "${remote_branch}"
 			"${fn}" "${@}"
 		)
 	done
