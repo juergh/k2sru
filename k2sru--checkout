@@ -27,7 +27,7 @@ run cranky checkout --pristine --cycle "${prev_cycle}" .
 
 function run_per_pkg()
 {
-	local branch expected new_branch old url tracking
+	local branch expected new_branch old tracking
 
 	# cranky checkout didn't run, so there's nothing to verify
 	if [ "${G_DRY_RUN}" -eq 1 ] ; then
@@ -54,14 +54,10 @@ function run_per_pkg()
 	# Verify that the cycle reference is the tip of the remote branch that
 	# we push to. Fetch it into the remote-tracking branch, which is what a
 	# later 'git push --force-with-lease' (cranky push-refs) compares against.
-	url=$(git config get remote."${P_REMOTE}".pushurl || true)
-	if [ -z "${url}" ] ; then
-		url=$(git config get remote."${P_REMOTE}".url)
-	fi
+	fetch_remote_branch "${P_REMOTE_BRANCH}"
 	tracking=refs/remotes/${P_REMOTE}/${P_REMOTE_BRANCH}
-	run git fetch --no-tags "${url}" +refs/heads/"${P_REMOTE_BRANCH}":"${tracking}"
 	if [ "$(git rev-parse HEAD)" != "$(git rev-parse "${tracking}")" ] ; then
-		pr_red "EE: HEAD is not at ${P_REMOTE_BRANCH} of ${url}" >&2
+		pr_red "EE: HEAD is not at ${P_REMOTE_BRANCH} of $(push_url)" >&2
 		git --no-pager log --oneline --left-right -20 HEAD..."${tracking}" >&2
 		exit 1
 	fi

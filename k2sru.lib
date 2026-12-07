@@ -186,6 +186,35 @@ function for_each_pkg()
 	done
 }
 
+# Print the URL that we push to for the package's remote, which is
+# authoritative (the fetch URL might be a lagging mirror)
+function push_url()
+{
+	git config get remote."${P_REMOTE}".pushurl || git config get remote."${P_REMOTE}".url
+}
+
+# Fetch the remote branch <branch> from the push URL into the remote-tracking
+# branch
+function fetch_remote_branch()
+{
+	local branch=${1}
+	local url
+
+	url=$(push_url)
+	run git fetch --no-tags "${url}" +refs/heads/"${branch}":refs/remotes/"${P_REMOTE}"/"${branch}"
+}
+
+# Print the name of the package's autoprep branch, which is
+# <remote branch>--<cycle>-<spin>--auto
+function auto_branch_name()
+{
+	if [ -z "${P_CYCLE}" ] ; then
+		pr_red "EE: No cycle found in the tracking-bug file" >&2
+		return 1
+	fi
+	echo "${P_REMOTE_BRANCH}--${P_CYCLE}--auto"
+}
+
 # Replace the orig tarball of the main package with a symlink to the shared
 # ../../orig-tarballs/ directory, moving the tarball there first if needed
 function link_orig_tarball()
