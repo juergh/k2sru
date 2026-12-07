@@ -12,8 +12,11 @@ fi
 
 function run_per_pkg()
 {
-	auto_branch=$(git branch -r | grep "origin/.*--${P_CYCLE}--auto$" | sed 's|^..origin/||')
-	run git checkout -B "${auto_branch}" --track origin/"${auto_branch}"
+	local auto_branch
+
+	auto_branch=$(auto_branch_name)
+	fetch_remote_branch "${auto_branch}"
+	run git checkout -B "${auto_branch}" --track "${P_REMOTE}"/"${auto_branch}"
 }
 
 for_each_pkg run_per_pkg "${@}"
