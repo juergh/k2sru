@@ -23,7 +23,7 @@ function run_per_pkg()
 	run git clean -dxf
 
 	run git checkout -B "${new_branch}"
-	run git --no-pager log --oneline -2
+	run git --no-pager log --decorate=short --color --oneline -1
 }
 
 for_each_pkg run_per_pkg "${@}"
