@@ -1,22 +1,24 @@
 #!/bin/bash -eu
+#
+# Create debdiffs against autoprep packages
+#
 
-while IFS= read -r path ; do
-	(
-		cd "${path}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "${SCRIPT_DIR}"/k2sru.lib
 
-		DEBIAN=debian
-		if [ -e debian/debian.env ] ; then
-			. debian/debian.env
-		fi
-		changelog=${DEBIAN}/changelog
+if [ ${#} -ne 0 ] ; then
+	usage
+fi
 
-		package=$(dpkg-parsechangelog -l "${changelog}" -S Source)
-		version=$(dpkg-parsechangelog -l "${changelog}" -S Version)
+function run_per_pkg()
+{
+	local basename dsc debdiff
 
-		base=${package}_${version}
-		dsc=${base}.dsc
+	basename=${P_SOURCE}_${P_VERSION}
+	dsc=${basename}.dsc
+	debdiff=${basename}.dsc
 
-		echo "II: Create ../${base}.debdiff"
-		debdiff ../../kernel-reviews/*/"${dsc}" ../"${dsc}" > ../"${base}".debdiff || true
-	)
-done < <(cranky shell-helper source-packages-path)
+	run debdiff ../../kernel-reviews/r"{P_BUG}"/"${dsc}" ../"${dsc}" > ../"${debdiff}" || true
+}
+
+for_each_pkg run_per_pkg "${@}"
