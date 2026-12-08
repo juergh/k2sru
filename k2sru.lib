@@ -77,8 +77,11 @@ function set_globals()
 	fi
 
 	if [ "${G_VERBOSE}" -eq 1 ] ; then
+		# shellcheck disable=SC2086
 		declare -p ${!G_*} | cut -d' ' -f3-
 	fi
+
+	export G_TAG  # to please shellcheck
 }
 
 # Print the one-line usage of the script, with its arguments taken from
@@ -86,7 +89,7 @@ function set_globals()
 function usage()
 {
 	local rc=${1:-2}
-	local msg="Usage: ${0##*/} [-h] [--dry-run] [--verbose]${USAGE:+ ${USAGE}}"
+	local msg="Usage: ${0##*/} [-h] [--force] [--dry-run] [--verbose]${USAGE:+ ${USAGE}}"
 
 	trap - EXIT INT TERM HUP
 	echo "${msg}"
@@ -145,8 +148,11 @@ function enter_pkg()
 	P_CYCLE=${G_CYCLE}
 
 	if [ "${G_VERBOSE}" -eq 1 ] ; then
+		# shellcheck disable=SC2086
 		declare -p ${!P_*} | cut -d' ' -f3-
 	fi
+
+	export P_TAG P_TAG_PREFIX P_UPSTREAM_TAG P_BUG  # to please shellcheck
 }
 
 # Call <fn> [<args>...] for every package, each in its own subshell that has
@@ -254,12 +260,14 @@ trap out EXIT INT TERM HUP
 # This needs to run at the top level (not in a function) and the lib needs to
 # be sourced without arguments, so that the shifts modify the caller's "${@}".
 # Parsing stops at '--' (which is consumed) or at the first non-option.
-G_VERBOSE=0
+G_FORCE=0
 G_DRY_RUN=0
+G_VERBOSE=0
 while [ ${#} -gt 0 ] ; do
 	case "${1}" in
-		--verbose) G_VERBOSE=1 ;;
+		--force)   G_FORCE=1 ;;
 		--dry-run) G_DRY_RUN=1 ;;
+		--verbose) G_VERBOSE=1 ;;
 		-h|--help) usage 0 ;;
 		--)        shift ; break ;;
 		-*)        pr_error "Unknown option: ${1}" ; usage ;;
@@ -267,5 +275,7 @@ while [ ${#} -gt 0 ] ; do
 	esac
 	shift
 done
+
+export G_FORCE  # to please shellcheck
 
 set_globals
