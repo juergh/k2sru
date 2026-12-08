@@ -18,6 +18,15 @@ function run_per_pkg()
 	dsc=${basename}.dsc
 	debdiff=${basename}.dsc
 
+	if [ -e ../"${debdiff}" ] ; then
+		if [ "${G_FORCE}" -eq 1 ] ; then
+			rm -f ../"${debdiff}"
+		else
+			pr_warn "Debdiff exists already. Use --force to overwrite it."
+			return
+		fi
+	fi
+
 	run debdiff ../../kernel-reviews/r"${P_BUG}"/"${dsc}" ../"${dsc}" > ../"${debdiff}" || true
 }
 
