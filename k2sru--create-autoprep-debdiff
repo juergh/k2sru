@@ -16,7 +16,7 @@ function run_per_pkg()
 
 	basename=${P_SOURCE}_${P_VERSION}
 	dsc=${basename}.dsc
-	debdiff=${basename}.dsc
+	debdiff=${basename}.debdiff
 
 	if [ -e ../"${debdiff}" ] ; then
 		if [ "${G_FORCE}" -eq 1 ] ; then
