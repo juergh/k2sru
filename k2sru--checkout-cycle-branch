@@ -1,0 +1,15 @@
+#!/bin/bash -eu
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "${SCRIPT_DIR}"/k2sru.lib
+
+if [ ${#} -ne 0 ] ; then
+	usage
+fi
+
+function run_per_pkg()
+{
+	run git checkout cranky/"${P_REMOTE_BRANCH}"-"${K2SRU_CYCLE}"
+}
+
+for_each_pkg run_per_pkg "${@}"
