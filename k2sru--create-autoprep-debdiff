@@ -18,7 +18,7 @@ function run_per_pkg()
 	dsc=${basename}.dsc
 	debdiff=${basename}.dsc
 
-	run debdiff ../../kernel-reviews/r"{P_BUG}"/"${dsc}" ../"${dsc}" > ../"${debdiff}" || true
+	run debdiff ../../kernel-reviews/r"${P_BUG}"/"${dsc}" ../"${dsc}" > ../"${debdiff}" || true
 }
 
 for_each_pkg run_per_pkg "${@}"
