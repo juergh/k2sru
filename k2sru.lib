@@ -104,7 +104,7 @@ print_separator()
 
 function run()
 {
-	pr_magenta "RUN: ${*@Q}"
+	pr_magenta "RUN: ${*@Q}" >&2
 	if [ "${G_DRY_RUN}" -eq 0 ] ; then
 		"${@}"
 	fi
