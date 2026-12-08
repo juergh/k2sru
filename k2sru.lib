@@ -2,8 +2,13 @@
 
 function pr_red()     { printf '\033[31m%s\033[0m\n' "${*}" ; }
 function pr_green()   { printf '\033[32m%s\033[0m\n' "${*}" ; }
+function pr_yellow()  { printf '\033[33m%s\033[0m\n' "${*}" ; }
 function pr_magenta() { printf '\033[35m%s\033[0m\n' "${*}" ; }
 function pr_cyan()    { printf '\033[36m%s\033[0m\n' "${*}" ; }
+
+function pr_info()  { pr_green  "II: ${*}" ; }
+function pr_error() { pr_red    "EE: ${*}" >&2 ; }
+function pr_warn()  { pr_yellow "WW: ${*}" >&2 ; }
 
 function out()
 {
@@ -13,9 +18,9 @@ function out()
 
 	echo
 	if [ ${rc} -eq 0 ] ; then
-		pr_green "II: PASS"
+		pr_info "PASS"
 	else
-		pr_red "EE: FAIL" >&2
+		pr_error "FAIL"
 	fi
 
 	exit "$rc"
@@ -36,7 +41,7 @@ function parse_pkg()
 	fi
 	changelog=${path}/${DEBIAN}/changelog
 	if ! [ -e "${changelog}" ] ; then
-		pr_red "EE: No such changelog: ${changelog}" >&2
+		pr_error "No such changelog: ${changelog}"
 		exit 1
 	fi
 
@@ -170,7 +175,7 @@ function for_each_pkg()
 		fi
 	done
 	if [ -z "${main}" ] || ! [ "${main}" -ef "${PWD}" ] ; then
-		pr_red "EE: Not in the main package directory: ${main:-<none>}" >&2
+		pr_error "Not in the main package directory: ${main:-<none>}"
 		exit 1
 	fi
 
@@ -209,7 +214,7 @@ function fetch_remote_branch()
 function auto_branch_name()
 {
 	if [ -z "${P_CYCLE}" ] ; then
-		pr_red "EE: No cycle found in the tracking-bug file" >&2
+		pr_error "No cycle found in the tracking-bug file"
 		return 1
 	fi
 	echo "${P_REMOTE_BRANCH}--${P_CYCLE}--auto"
@@ -257,7 +262,7 @@ while [ ${#} -gt 0 ] ; do
 		--dry-run) G_DRY_RUN=1 ;;
 		-h|--help) usage 0 ;;
 		--)        shift ; break ;;
-		-*)        pr_red "EE: Unknown option: ${1}" >&2 ; usage ;;
+		-*)        pr_error "Unknown option: ${1}" ; usage ;;
 		*)         break ;;
 	esac
 	shift
