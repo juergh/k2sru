@@ -11,10 +11,10 @@ if [ ${#} -ne 0 ] ; then
 	usage
 fi
 
-echo "II: Upstream tag: ${G_UPSTREAM_TAG}"
+pr_info "Upstream tag: ${G_UPSTREAM_TAG}"
+
 if ! git rev-parse "${G_UPSTREAM_TAG}" &>/dev/null ; then
-	echo "II: Fech tag"
 	git fetch --no-tags https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git tag "${G_UPSTREAM_TAG}"
-	# echo "II: Push tag"
+	# pr_info "Push tag"
 	# git push origin "${G_UPSTREAM_TAG}"
 fi

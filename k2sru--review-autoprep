@@ -7,8 +7,8 @@ curr_tb=$(head -1 "${DEBIAN}"/tracking-bug)
 blame=$(git blame "${DEBIAN}"/tracking-bug | sed 's/ .*//')
 prev_tb=$(git show "${blame}"~1:"${DEBIAN}"/tracking-bug | head -1)
 
-echo "II: Previous tracker: ${prev_tb}"
-echo "II: Current tracker:  ${curr_tb}"
+pr_info "Previous tracker: ${prev_tb}"
+pr_info "Current tracker:  ${curr_tb}"
 
 cd ~/git/ubuntu/kernel-reviews
 kernel-review autoprep-review --left-tracker "${prev_tb%% *}" "${curr_tb%% *}"

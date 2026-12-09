@@ -13,7 +13,7 @@ cycle=$1
 tag=${2:-}
 
 if [ -z "${tag}" ] && [ -e "${G_DEBIAN}"/etc/update.conf ] && [ -e Makefile ] ; then
-	pr_red "EE: A parent tag is required for this package" >&2
+	pr_error "EE: A parent tag is required for this package"
 	usage
 fi
 
