@@ -1,5 +1,6 @@
 #!/bin/bash -eu
 
+# shellcheck disable=SC1091
 . debian/debian.env
 
 curr_tb=$(head -1 "${DEBIAN}"/tracking-bug)

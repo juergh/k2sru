@@ -1,5 +1,6 @@
 #!/bin/bash -eu
 
+# shellcheck disable=SC1091
 . debian/debian.env
 
 read -r bug _cycle < <(cat "${DEBIAN}"/tracking-bug)
@@ -9,7 +10,7 @@ kernel-review autoprep-review --approve --dry-run "${bug}"
 
 echo
 echo -n "Approve [y|N]? "
-read tmp
+read -r tmp
 case "$tmp" in
 	y|Y) ;;
 	*) exit ;;
